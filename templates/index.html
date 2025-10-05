@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aether Edit - AI Video Editor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 90px 20px 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(102, 126, 234, 0.1) 0%, transparent 70%);
+            animation: rotate 20s linear infinite;
+        }
+
+        /* Top Navigation - Product Branding */
+        .app-navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 20px;
+            z-index: 2;
+            pointer-events: none; /* Let interactions pass through except brand */
+        }
+
+        .brand {
+            pointer-events: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25), 0 0 1px rgba(102, 126, 234, 0.5);
+            backdrop-filter: blur(10px);
+            padding: 10px 16px;
+            border-radius: 14px;
+        }
+
+        .brand-logo {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 800;
+            font-size: 16px;
+            box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.25);
+        }
+
+        .brand-text {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.1;
+        }
+
+        .brand-text .title {
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: -0.3px;
+            color: white;
+            text-transform: uppercase;
+        }
+
+        .brand-text .subtitle {
+            font-size: 11px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.9);
+            opacity: 0.9;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            box-shadow: 0 25px 80px rgba(0, 0, 0, 0.4), 0 0 1px rgba(102, 126, 234, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            width: 100%;
+            max-width: 1400px;
+            height: 90vh;
+            display: flex;
+            overflow: hidden;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Left Panel - Video */
+        .video-panel {
+            flex: 1.5;
+            display: flex;
+            flex-direction: column;
+            padding: 30px;
+            background: #f8f9fa;
+            border-right: 1px solid #e0e0e0;
+        }
+
+        .header {
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 5px;
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 20px;
+            padding: 60px 20px;
+            text-align: center;
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9ff 100%);
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-area::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(102, 126, 234, 0.1) 0%, transparent 70%);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .upload-area:hover::before {
+            opacity: 1;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: linear-gradient(135deg, #f5f7ff 0%, #e8ebff 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.2);
+        }
+
+        .upload-area.dragover {
+            background: linear-gradient(135deg, #e8ebff 0%, #d4d9ff 100%);
+            border-color: #764ba2;
+            border-width: 4px;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 64px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 15px;
+            display: inline-block;
+            animation: float 3s ease-in-out infinite;
+            position: relative;
+            z-index: 1;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .upload-text {
+            color: #333;
+            font-size: 18px;
+            margin-bottom: 10px;
+            font-weight: 600;
+            position: relative;
+            z-index: 1;
+        }
+
+        .upload-subtext {
+            color: #666;
+            font-size: 13px;
+            position: relative;
+            z-index: 1;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .video-container {
+            flex: 1;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 20px;
+            overflow: hidden;
+            display: none;
+            position: relative;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .video-container.active {
+            display: block;
+            animation: slideUp 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        #videoPlayer {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .video-info {
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9ff 100%);
+            border-radius: 16px;
+            padding: 18px;
+            margin-top: 15px;
+            display: none;
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.1);
+            border: 1px solid rgba(102, 126, 234, 0.1);
+        }
+
+        .video-info.active {
+            display: block;
+            animation: slideUp 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .video-info h3 {
+            font-size: 16px;
+            color: #333;
+            margin-bottom: 12px;
+            font-weight: 700;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .info-item {
+            text-align: center;
+            padding: 12px;
+            background: white;
+            border-radius: 12px;
+            border: 1px solid rgba(102, 126, 234, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .info-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.15);
+        }
+
+        .info-label {
+            font-size: 11px;
+            color: #667eea;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .info-value {
+            font-size: 18px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 700;
+        }
+
+        /* Right Panel - Chat */
+        .chat-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: white;
+        }
+
+        .chat-header {
+            padding: 20px 30px;
+            border-bottom: 1px solid #e0e0e0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .chat-header h2 {
+            font-size: 20px;
+            margin-bottom: 5px;
+        }
+
+        .chat-header p {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px 30px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message {
+            display: flex;
+            gap: 10px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .message.ai .message-avatar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .message.user .message-avatar {
+            background: #e0e0e0;
+            color: #666;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 15px;
+            line-height: 1.5;
+            font-size: 14px;
+        }
+
+        .message.ai .message-content {
+            background: linear-gradient(135deg, #f5f7ff 0%, #e8ebff 100%);
+            color: #333;
+            border-bottom-left-radius: 5px;
+            border: 1px solid rgba(102, 126, 234, 0.1);
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 5px;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .suggestions {
+            background: white;
+            border-radius: 12px;
+            padding: 14px;
+            margin-top: 8px;
+            white-space: pre-wrap;
+            font-size: 13px;
+            color: #555;
+            max-width: 100%;
+            border: 1px solid rgba(102, 126, 234, 0.15);
+            line-height: 1.6;
+        }
+
+        /* Formatted message content styles */
+        .message-content p {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+
+        .message-content strong {
+            color: #667eea;
+            font-weight: 700;
+        }
+
+        .message-content em {
+            font-style: italic;
+            color: #764ba2;
+        }
+
+        .message-content ul, .message-content ol {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+
+        .message-content li {
+            margin: 6px 0;
+            line-height: 1.5;
+        }
+
+        .message-content code {
+            background: rgba(102, 126, 234, 0.1);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: #667eea;
+        }
+
+        .message-content .emoji {
+            font-size: 16px;
+            margin-right: 4px;
+        }
+
+        .message-content .section-title {
+            font-weight: 700;
+            color: #667eea;
+            margin-top: 12px;
+            margin-bottom: 6px;
+            font-size: 14px;
+            display: block;
+        }
+
+        .message-content .info-line {
+            display: block;
+            margin: 4px 0;
+            padding-left: 8px;
+            border-left: 3px solid rgba(102, 126, 234, 0.3);
+        }
+
+        .message-content .success-text {
+            color: #28a745;
+            font-weight: 600;
+        }
+
+        .message-content .error-text {
+            color: #dc3545;
+            font-weight: 600;
+        }
+
+        .message-content .warning-text {
+            color: #ffc107;
+            font-weight: 600;
+        }
+
+        .message-content .step-header {
+            background: rgba(102, 126, 234, 0.1);
+            padding: 8px 12px;
+            border-radius: 8px;
+            margin: 8px 0;
+            border-left: 4px solid #667eea;
+            font-weight: 600;
+        }
+
+        .message-content .workflow-summary {
+            background: linear-gradient(135deg, #f5f7ff 0%, #e8ebff 100%);
+            padding: 12px;
+            border-radius: 10px;
+            margin: 10px 0;
+            border: 1px solid rgba(102, 126, 234, 0.2);
+        }
+
+        .suggestions .section-title {
+            font-weight: 700;
+            color: #667eea;
+            margin-top: 12px;
+            margin-bottom: 8px;
+            font-size: 14px;
+            display: block;
+            text-decoration: underline;
+        }
+
+        .suggestions .info-line {
+            display: block;
+            margin: 6px 0;
+            padding-left: 12px;
+            border-left: 3px solid rgba(102, 126, 234, 0.4);
+            line-height: 1.6;
+        }
+
+        .chat-input-container {
+            padding: 20px 30px;
+            border-top: 1px solid #e0e0e0;
+            background: #f8f9fa;
+        }
+
+        .chat-input-wrapper {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        #chatInput {
+            flex: 1;
+            padding: 14px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 30px;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        #chatInput:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        }
+
+        #chatInput::placeholder {
+            color: #999;
+        }
+
+        #sendButton {
+            width: 48px;
+            height: 48px;
+            border: none;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        #sendButton:hover {
+            transform: scale(1.08);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+        }
+
+        #sendButton:active {
+            transform: scale(0.95);
+        }
+
+        #sendButton:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: scale(1);
+            box-shadow: none;
+        }
+
+        .analyze-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 700;
+            margin-top: 15px;
+            width: 100%;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: none;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .analyze-button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .analyze-button:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .analyze-button.active {
+            display: block;
+            animation: slideUp 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .analyze-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.5);
+        }
+
+        .analyze-button:active {
+            transform: translateY(-1px);
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .status-message {
+            text-align: center;
+            padding: 10px;
+            color: #666;
+            font-size: 14px;
+            font-style: italic;
+        }
+
+        .warning-banner {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 10px;
+            padding: 15px 20px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .warning-banner.show {
+            display: block;
+        }
+
+        .warning-banner h4 {
+            color: #856404;
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+
+        .warning-banner p {
+            color: #856404;
+            font-size: 13px;
+            margin: 5px 0;
+            line-height: 1.5;
+        }
+
+        .warning-banner a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .warning-banner a:hover {
+            text-decoration: underline;
+        }
+
+        .quick-actions {
+            padding: 15px 30px;
+            background: #f8f9fa;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .quick-actions-title {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .quick-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .quick-btn {
+            padding: 8px 16px;
+            background: white;
+            border: 2px solid #667eea;
+            color: #667eea;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .quick-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: left 0.3s ease;
+            z-index: -1;
+        }
+
+        .quick-btn:hover::before {
+            left: 0;
+        }
+
+        .quick-btn:hover {
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+            border-color: #764ba2;
+        }
+
+        /* Clickable instruction buttons */
+        .instruction-btn {
+            display: inline-block;
+            padding: 6px 14px;
+            margin: 4px 4px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 18px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .instruction-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.5s, height 0.5s;
+        }
+
+        .instruction-btn:hover::before {
+            width: 200px;
+            height: 200px;
+        }
+
+        .instruction-btn:hover {
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.5);
+        }
+
+        .instruction-btn:active {
+            transform: translateY(0px) scale(0.98);
+        }
+
+        /* Custom Scrollbar */
+        .chat-messages::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .chat-messages::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .container {
+                flex-direction: column;
+                height: auto;
+                max-height: 95vh;
+            }
+
+            .video-panel {
+                flex: none;
+                height: 50vh;
+            }
+
+            .chat-panel {
+                flex: 1;
+                min-height: 400px;
+            }
+        }
+
+        /* Progress indicator for processing */
+        .processing-indicator {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            margin: 0 2px;
+            background: #667eea;
+            border-radius: 50%;
+            animation: pulse 1.4s infinite ease-in-out both;
+        }
+
+        .processing-indicator:nth-child(1) { animation-delay: -0.32s; }
+        .processing-indicator:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes pulse {
+            0%, 80%, 100% { transform: scale(0); opacity: 0.5; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+        <div class="app-navbar">
+            <div class="brand" title="Aether Edit - AI Video Editor">
+                <div class="brand-logo">Æ</div>
+                <div class="brand-text">
+                    <div class="title">Aether Edit</div>
+                    <div class="subtitle">AI Video Editor</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="container">
+        <!-- Left Panel - Video -->
+        <div class="video-panel">
+            <div class="header">
+                <h1>🎬 Upload your video</h1>
+                <p>Drag & drop or click to get started</p>
+            </div>
+
+            <div class="warning-banner" id="ffmpegWarning">
+                <h4>⚠️ FFmpeg Not Found</h4>
+                <p>FFmpeg is required for video processing but is not installed on your system.</p>
+                <p><strong>To install FFmpeg on Windows:</strong></p>
+                <p>1. Download from <a href="https://www.gyan.dev/ffmpeg/builds/" target="_blank">gyan.dev/ffmpeg/builds</a> (get the "full" release)</p>
+                <p>2. Extract the ZIP file to a location like <code>C:\ffmpeg</code></p>
+                <p>3. Add <code>C:\ffmpeg\bin</code> to your system PATH environment variable</p>
+                <p>4. Restart this application</p>
+            </div>
+
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📹</div>
+                <div class="upload-text">Drop your video here or click to upload</div>
+                <div class="upload-subtext">Supports MP4, AVI, MOV, MKV, WebM (Max 500MB)</div>
+                <input type="file" id="fileInput" accept="video/*">
+            </div>
+
+            <div class="video-container" id="videoContainer">
+                <video id="videoPlayer" controls></video>
+            </div>
+
+            <div class="video-info" id="videoInfo">
+                <h3>Video Information</h3>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <div class="info-label">Duration</div>
+                        <div class="info-value" id="infoDuration">-</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Resolution</div>
+                        <div class="info-value" id="infoResolution">-</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Scenes</div>
+                        <div class="info-value" id="infoScenes">-</div>
+                    </div>
+                </div>
+            </div>
+
+            <button class="analyze-button" id="analyzeButton">
+                Analyze Video with AI
+            </button>
+        </div>
+
+        <!-- Right Panel - Chat -->
+        <div class="chat-panel">
+            <div class="chat-header">
+                <h2>AI Assistant</h2>
+                <p>Ask me to edit your video</p>
+            </div>
+
+            <div class="chat-messages" id="chatMessages">
+                <div class="message ai">
+                    <div class="message-avatar">🤖</div>
+                    <div class="message-content">
+                        <p><span class="emoji">👋</span> <strong>Hello! I'm your AI video editing assistant.</strong></p>
+                        <p>Upload a video to get started!</p>
+                        <br>
+                        <div class="workflow-summary">
+                            <div class="section-title">What I Can Do:</div>
+                            <div class="info-line">🎬 <strong>Simple Commands:</strong> "speed up 2x", "make it black and white"</div>
+                            <div class="info-line">✨ <strong>Complex Requests:</strong> "make it cinematic" - I'll break it into steps!</div>
+                            <div class="info-line">👁️ <strong>Visual Analysis:</strong> I can "see" your video content using AI vision</div>
+                            <div class="info-line">🎯 <strong>Smart Workflows:</strong> Complex edits executed automatically</div>
+                        </div>
+                        <p style="margin-top: 8px; color: #667eea; font-weight: 600;">Ready to create something amazing? 🚀</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="quick-actions" id="quickActions" style="display: none;">
+                <div class="quick-actions-title">Quick Actions</div>
+                <div class="quick-buttons">
+                    <button class="quick-btn" onclick="quickCommand('Speed up the video 2x')">⚡ Speed 2x</button>
+                    <button class="quick-btn" onclick="quickCommand('Make it black and white')">🎨 Black & White</button>
+                    <button class="quick-btn" onclick="quickCommand('Resize to 720p')">📐 720p</button>
+                    <button class="quick-btn" onclick="quickCommand('Add fade in and fade out')">🌅 Add Fades</button>
+                    <button class="quick-btn" onclick="quickCommand('Slow down to 0.5x speed')">🐢 Slow Motion</button>
+                    <button class="quick-btn" onclick="quickCommand('Apply very slow subtle zoom in push-in')">🔍 Zoom In</button>
+                    <button class="quick-btn" onclick="quickCommand('Make it cinematic')">🎬 Cinematic</button>
+                    <button class="quick-btn" onclick="quickCommand('Optimize for Instagram')">📱 Instagram</button>
+                    <button class="quick-btn" onclick="quickCommand('Make it vintage')">📼 Vintage</button>
+                </div>
+            </div>
+
+            <div class="chat-input-container">
+                <div class="chat-input-wrapper">
+                    <input type="text" id="chatInput" placeholder="Type your editing request..." disabled>
+                    <button id="sendButton" disabled>
+                        ➤
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentVideoFilename = null;
+        let currentVideoFolder = 'uploads'; // Track whether video is in 'uploads' or 'outputs'
+        let isAnalyzed = false;
+        let ffmpegAvailable = true;
+
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const videoContainer = document.getElementById('videoContainer');
+        const videoPlayer = document.getElementById('videoPlayer');
+        const videoInfo = document.getElementById('videoInfo');
+        const analyzeButton = document.getElementById('analyzeButton');
+        const chatMessages = document.getElementById('chatMessages');
+        const chatInput = document.getElementById('chatInput');
+        const sendButton = document.getElementById('sendButton');
+        const ffmpegWarning = document.getElementById('ffmpegWarning');
+        const quickActions = document.getElementById('quickActions');
+
+        // Check system status on load
+        async function checkSystemStatus() {
+            try {
+                const response = await fetch('/status');
+                const data = await response.json();
+                
+                if (!data.ffmpeg_available) {
+                    ffmpegAvailable = false;
+                    ffmpegWarning.classList.add('show');
+                    addMessage('ai', '⚠️ Warning: FFmpeg is not installed. You can upload videos, but analysis and processing features will not work until FFmpeg is installed.');
+                }
+            } catch (error) {
+                console.error('Failed to check system status:', error);
+            }
+        }
+
+        // Run status check on page load
+        checkSystemStatus();
+
+        // Upload area handlers
+        uploadArea.addEventListener('click', () => fileInput.click());
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('video/')) {
+                handleFileUpload(file);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                handleFileUpload(file);
+            }
+        });
+
+        async function handleFileUpload(file) {
+            const formData = new FormData();
+            formData.append('video', file);
+
+            // Check file size and warn if large
+            const fileSizeMB = (file.size / (1024 * 1024)).toFixed(2);
+            if (fileSizeMB > 100) {
+                addMessage('ai', `⚠️ Large video detected (${fileSizeMB}MB). Processing will take longer. Consider resizing to 720p first for faster results.`);
+            }
+
+            addMessage('ai', 'Uploading video...');
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    currentVideoFilename = data.filename;
+                    videoPlayer.src = data.url;
+                    videoContainer.classList.add('active');
+                    uploadArea.style.display = 'none';
+                    analyzeButton.classList.add('active');
+                    
+                    addMessage('ai', `Video uploaded successfully! Click "Analyze Video" to get AI suggestions, or use the quick actions below, or type your own editing request.`);
+                    
+                    chatInput.disabled = false;
+                    sendButton.disabled = false;
+                    quickActions.style.display = 'block';
+                } else {
+                    addMessage('ai', `Error: ${data.error}`);
+                }
+            } catch (error) {
+                addMessage('ai', `Upload failed: ${error.message}`);
+            }
+        }
+
+        analyzeButton.addEventListener('click', async () => {
+            if (!currentVideoFilename) return;
+
+            analyzeButton.innerHTML = '<span class="loading"></span>';
+            analyzeButton.disabled = true;
+
+            addMessage('ai', 'Analyzing your video... This may take a moment.');
+
+            try {
+                const response = await fetch('/analyze', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        filename: currentVideoFilename,
+                        folder: currentVideoFolder
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    isAnalyzed = true;
+                    
+                    // Update video info
+                    document.getElementById('infoDuration').textContent = `${data.analysis.duration.toFixed(1)}s`;
+                    document.getElementById('infoResolution').textContent = data.analysis.resolution;
+                    document.getElementById('infoScenes').textContent = data.analysis.scenes;
+                    videoInfo.classList.add('active');
+
+                    // Show AI suggestions
+                    addMessage('ai', 'Analysis complete! Here are my suggestions:', data.suggestions);
+                } else {
+                    addMessage('ai', `Error: ${data.error}`);
+                }
+            } catch (error) {
+                addMessage('ai', `Analysis failed: ${error.message}`);
+            } finally {
+                analyzeButton.innerHTML = 'Analyze Video with AI';
+                analyzeButton.disabled = false;
+            }
+        });
+
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !sendButton.disabled) {
+                sendMessage();
+            }
+        });
+
+        sendButton.addEventListener('click', sendMessage);
+
+        function quickCommand(command) {
+            if (!currentVideoFilename) return;
+            chatInput.value = command;
+            sendMessage();
+        }
+
+        async function sendMessage() {
+            const message = chatInput.value.trim();
+            if (!message || !currentVideoFilename) return;
+
+            addMessage('user', message);
+            chatInput.value = '';
+            chatInput.disabled = true;
+            sendButton.disabled = true;
+
+            addMessage('ai', 'Analyzing your request...');
+
+            try {
+                // First, check if this is a complex request
+                const analysisResponse = await fetch('/analyze-workflow', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        prompt: message
+                    })
+                });
+
+                const analysisData = await analysisResponse.json();
+
+                if (analysisData.is_complex) {
+                    // Handle complex workflow
+                    await executeWorkflow(analysisData.workflow);
+                    return;
+                }
+
+                // Simple request - execute normally
+                await executeSimpleCommand(message);
+
+            } catch (error) {
+                addMessage('ai', `Processing failed: ${error.message}`);
+                chatInput.disabled = false;
+                sendButton.disabled = false;
+                chatInput.focus();
+            }
+        }
+
+        async function executeSimpleCommand(message) {
+            addMessage('ai', 'Processing your request...');
+
+            try {
+                const response = await fetch('/process', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        filename: currentVideoFilename,
+                        folder: currentVideoFolder,
+                        prompt: message
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    addMessage('ai', `✅ **Done!** Your edited video is ready.`);
+                    
+                    // Update video player with output
+                    videoPlayer.src = data.output_url;
+                    currentVideoFilename = data.output_filename;
+                    currentVideoFolder = 'outputs'; // Now working with output video
+                    
+                    addMessage('ai', '🎬 The preview above shows your edited video. You can continue editing or download it from the player.');
+                } else {
+                    let errorMessage = `❌ **Error:** ${data.error}`;
+                    
+                    if (data.suggestion) {
+                        errorMessage += `\n\n💡 **Suggestion:** ${data.suggestion}`;
+                    }
+                    
+                    if (data.technical_details) {
+                        errorMessage += `\n\n🔧 **Technical Details:**\n${data.technical_details.substring(0, 200)}...`;
+                    }
+                    
+                    addMessage('ai', errorMessage);
+                }
+            } catch (error) {
+                addMessage('ai', `Processing failed: ${error.message}`);
+            } finally {
+                chatInput.disabled = false;
+                sendButton.disabled = false;
+                chatInput.focus();
+            }
+        }
+
+        async function executeWorkflow(workflow) {
+            try {
+                // Show the workflow plan
+                let workflowMessage = `🎯 I've broken this down into ${workflow.steps.length} steps:\n\n`;
+                workflow.steps.forEach(step => {
+                    workflowMessage += `${step.step}. ${step.action}\n💭 ${step.explanation}\n\n`;
+                });
+                workflowMessage += `📋 ${workflow.summary}\n\n⚙️ Executing now...`;
+                addMessage('ai', workflowMessage);
+
+                // Execute each step sequentially
+                for (let i = 0; i < workflow.steps.length; i++) {
+                    const step = workflow.steps[i];
+                    const startTime = Date.now();
+                    addMessage('ai', `⚙️ Step ${step.step}: ${step.action}...\n⏳ Processing (this may take 30-120 seconds for large videos)...`);
+
+                    const response = await fetch('/process', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            filename: currentVideoFilename,
+                            folder: currentVideoFolder,
+                            prompt: step.action
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        const elapsed = Math.round((Date.now() - startTime) / 1000);
+                        addMessage('ai', `✅ Step ${step.step} complete! (took ${elapsed}s)`);
+                        
+                        // Update video for next step
+                        videoPlayer.src = data.output_url;
+                        currentVideoFilename = data.output_filename;
+                        currentVideoFolder = 'outputs';
+                    } else {
+                        addMessage('ai', `❌ Step ${step.step} failed: ${data.error}`);
+                        throw new Error(`Step ${step.step} failed`);
+                    }
+
+                    // Small delay between steps
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                }
+
+                // All steps complete
+                addMessage('ai', `🎉 Workflow complete! All ${workflow.steps.length} steps executed successfully. Your final video is ready!`);
+
+            } catch (error) {
+                addMessage('ai', `❌ Workflow failed: ${error.message}`);
+            } finally {
+                chatInput.disabled = false;
+                sendButton.disabled = false;
+                chatInput.focus();
+            }
+        }
+
+        function addMessage(type, text, suggestions = null) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar';
+            avatar.textContent = type === 'ai' ? '🤖' : '👤';
+
+            const content = document.createElement('div');
+            content.className = 'message-content';
+            
+            // Format the message text
+            content.innerHTML = formatMessage(text);
+
+            if (suggestions) {
+                const suggestionsDiv = document.createElement('div');
+                suggestionsDiv.className = 'suggestions';
+                suggestionsDiv.innerHTML = formatMessage(suggestions);
+                content.appendChild(suggestionsDiv);
+            }
+
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(content);
+
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function formatMessage(text) {
+            // Escape HTML first for security
+            let formatted = text
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+
+            // Format clickable instructions [text in brackets]
+            formatted = formatted.replace(/\[([^\]]+)\]/g, '<button class="instruction-btn" onclick="fillCommand(\'$1\')">🎬 $1</button>');
+
+            // Format emojis at start of lines
+            formatted = formatted.replace(/^([\u{1F300}-\u{1F9FF}])/gmu, '<span class="emoji">$1</span>');
+            formatted = formatted.replace(/\n([\u{1F300}-\u{1F9FF}])/gmu, '\n<span class="emoji">$1</span>');
+
+            // Format section headers (lines ending with :)
+            formatted = formatted.replace(/^([A-Z][A-Z\s]+):$/gm, '<span class="section-title">$1</span>');
+            formatted = formatted.replace(/\n([A-Z][A-Z\s]+):$/gm, '\n<span class="section-title">$1</span>');
+
+            // Format numbered lists (1. 2. etc)
+            formatted = formatted.replace(/^(\d+)\.\s+(.+)$/gm, '<div class="info-line"><strong>$1.</strong> $2</div>');
+            formatted = formatted.replace(/\n(\d+)\.\s+(.+)$/gm, '\n<div class="info-line"><strong>$1.</strong> $2</div>');
+
+            // Format bullet points (- or •)
+            formatted = formatted.replace(/^[-•]\s+(.+)$/gm, '<div class="info-line">• $1</div>');
+            formatted = formatted.replace(/\n[-•]\s+(.+)$/gm, '\n<div class="info-line">• $1</div>');
+
+            // Format step headers (Step X:)
+            formatted = formatted.replace(/(Step \d+):/g, '<span class="step-header">$1</span>');
+            
+            // Format status indicators
+            formatted = formatted.replace(/✅\s*(.+)/g, '<span class="success-text">✅ $1</span>');
+            formatted = formatted.replace(/❌\s*(.+)/g, '<span class="error-text">❌ $1</span>');
+            formatted = formatted.replace(/⚠️\s*(.+)/g, '<span class="warning-text">⚠️ $1</span>');
+            formatted = formatted.replace(/🎯\s*(.+)/g, '<span style="color: #667eea; font-weight: 600;">🎯 $1</span>');
+            formatted = formatted.replace(/⚙️\s*(.+)/g, '<span style="color: #667eea;">⚙️ $1</span>');
+            formatted = formatted.replace(/🎉\s*(.+)/g, '<span class="success-text">🎉 $1</span>');
+            formatted = formatted.replace(/💡\s*(.+)/g, '<span style="color: #ffc107; font-weight: 600;">💡 $1</span>');
+            formatted = formatted.replace(/📋\s*(.+)/g, '<span style="color: #667eea;">📋 $1</span>');
+            formatted = formatted.replace(/⏳\s*(.+)/g, '<span style="color: #999;">⏳ $1</span>');
+            formatted = formatted.replace(/💭\s*(.+)/g, '<span style="color: #999; font-style: italic;">💭 $1</span>');
+
+            // Format inline code (text between backticks)
+            formatted = formatted.replace(/`([^`]+)`/g, '<code>$1</code>');
+
+            // Format bold text (text between **)
+            formatted = formatted.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+            // Preserve line breaks
+            formatted = formatted.replace(/\n\n/g, '</p><p>');
+            formatted = formatted.replace(/\n/g, '<br>');
+
+            return '<p>' + formatted + '</p>';
+        }
+        
+        function fillCommand(command) {
+            // Fill the chat input with the clicked command
+            chatInput.value = command;
+            chatInput.focus();
+            // Optional: auto-send or let user confirm
+            // sendMessage(); // Uncomment this line to auto-send
+        }
+    </script>
+</body>
+</html>
+
