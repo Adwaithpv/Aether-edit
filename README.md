@@ -174,7 +174,9 @@ Can be changed to: base, small, medium, large
 
 Watch the demo video:
 
-- [Aether_edit_demo.mp4](Aether_edit_demo.mp4)
+https://github.com/user-attachments/assets/9abeeb93-ca70-4884-a311-264b66fcec20
+
+
 
 ## 📝 License
 
