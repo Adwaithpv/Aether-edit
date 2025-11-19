@@ -11,6 +11,12 @@ A modern, web-based video editor that uses artificial intelligence to analyze vi
 - **🎯 Smart Command Generation**: AI automatically generates the appropriate FFmpeg commands
 - **📊 Video Intelligence**: Get AI suggestions based on your video's content
 
+## Demo
+
+Watch the demo video:
+
+https://github.com/user-attachments/assets/9abeeb93-ca70-4884-a311-264b66fcec20
+
 ## 🚀 Quick Start
 
 ### Prerequisites
@@ -169,14 +175,6 @@ Can be changed to: base, small, medium, large
 - Keep your `api_key.py` file private
 - Don't commit API keys to version control
 - Consider adding `.env` file support for production
-
-## Submissions
-
-Watch the demo video:
-
-https://github.com/user-attachments/assets/9abeeb93-ca70-4884-a311-264b66fcec20
-
-
 
 ## 📝 License
 
